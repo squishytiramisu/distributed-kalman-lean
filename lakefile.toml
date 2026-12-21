@@ -1,0 +1,15 @@
+name = "matek"
+version = "0.2.0"
+keywords = ["math", "kalman-filter", "covariance-intersection", "distributed-estimation", "control-theory", "loewner-order", "observability-gramian", "contraction-mapping", "time-varying-networks", "packet-drops", "sensor-fusion", "robotics", "drones", "iot"]
+defaultTargets = ["Matek"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Matek"

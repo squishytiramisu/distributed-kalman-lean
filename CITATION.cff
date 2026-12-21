@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+title: distributed-kalman-lean
+message: If you use this Lean 4 formalization, please cite it using the metadata below.
+type: software
+authors:
+  - alias: squishytiramisu
+repository-code: https://github.com/squishytiramisu/distributed-kalman-lean
+license: MIT
+version: 0.2.0
+date-released: 2026-12-21
+keywords:
+  - lean4
+  - mathlib
+  - formal-verification
+  - kalman-filter
+  - covariance-intersection
+  - distributed-kalman-filter
+  - distributed-estimation
+  - control-theory
+  - loewner-order
+  - observability-gramian
+  - contraction-mapping
+  - time-varying-networks
+  - packet-drops
+  - sensor-fusion
+  - robotics
+  - drones
+  - autonomous-systems
+  - iot
+references:
+  - type: article
+    title: "Covariance-Intersection-based Distributed Kalman Filtering: Stability Problems Revisited"
+    authors:
+      - family-names: Hu
+        given-names: Zhongyao
+      - family-names: Chen
+        given-names: Bo
+      - family-names: Sun
+        given-names: Chao
+      - family-names: Yu
+        given-names: Li
+    year: 2025
+    identifiers:
+      - type: other
+        value: arXiv:2504.05681
+    url: https://arxiv.org/abs/2504.05681
