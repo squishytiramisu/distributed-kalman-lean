@@ -16,11 +16,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      # A proof left as `sorry` is only a warning in Lean, so warnings fail the build.
+      # Matek/Axioms.lean makes the build fail if a theorem uses `sorry` or a nonstandard axiom.
       - uses: leanprover/lean-action@v1
         with:
           use-mathlib-cache: true
-          build-args: --wfail
 
   numerics:
     name: Numerical checks

@@ -81,7 +81,7 @@ Install [elan](https://github.com/leanprover/elan), the version manager of Lean.
 
 ```sh
 lake exe cache get
-lake build --wfail
+lake build
 ```
 
 The numerical checks need Python 3 with `numpy` and `scipy`. A script fails if an example violates a bound.
