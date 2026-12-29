@@ -8,7 +8,7 @@ In a sensor network, each node runs a Kalman filter and averages its information
 
 ## Main results
 
-Write $X \preceq Y$ when $Y - X$ is positive semidefinite. Two positive definite matrices are *$c$-close*, for $c \ge 1$, when
+Write $X \preceq Y$ when $Y - X$ is positive semidefinite. Two positive definite matrices are $c$-close, for $c \ge 1$, when
 
 $$c^{-1} X \preceq Y \preceq c X.$$
 
