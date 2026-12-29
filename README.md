@@ -10,11 +10,11 @@ In a sensor network, each node runs a Kalman filter and averages its information
 
 Write $X \preceq Y$ when $Y - X$ is positive semidefinite. Two positive definite matrices are *$c$-close*, for $c \ge 1$, when
 
-$$c^{-1} X \preceq Y \preceq c\,X.$$
+$$c^{-1} X \preceq Y \preceq c X.$$
 
 Equal matrices are 1-close, so $c$ measures how far apart two information matrices are. For $\gamma \ge 0$ let
 
-$$c' = 1 + \frac{\gamma}{\gamma + 1}\,(c - 1).$$
+$$c' = 1 + \frac{\gamma}{\gamma + 1} (c - 1).$$
 
 If $c > 1$, then $c' < c$.
 
@@ -24,7 +24,7 @@ The filter starts from two families of $c$-close positive definite information m
 | --- | --- | --- |
 | **One step.** After one step the two families are $c'$-close at every node | $A P_i A^\top \preceq \gamma Q$ for the covariance $P_i$ of every node in the first run | `ciStepN_strict_contract` |
 | **A window with inactive steps.** After $T$ steps they are $c_T$-close, with $c_T = 1 + \bigl(\prod_{k<T} \alpha_k\bigr)(c - 1)$. One step with $\alpha_k < 1$ is enough for $c_T < c$ | At each step, either the condition of the first row holds with some $\gamma_k$ and $\alpha_k = \gamma_k/(\gamma_k+1)$, or $\alpha_k = 1$ | `ciIterNTV_contract_mixed`, `ciIterNTV_contract_strict_exists` |
-| **No process noise.** After $T$ steps with $Q = 0$ they are $c'$-close at node $i$ | Every $A_k$ is invertible, and the distributed observability Gramian $G_i$ of node $i$ satisfies $\Phi \bigl(\sum_j w_{ij} Y_j\bigr) \Phi^\top \preceq \gamma\, G_i$ | `ciIterNTV_zero_Q_obs_strict_contract` |
+| **No process noise.** After $T$ steps with $Q = 0$ they are $c'$-close at node $i$ | Every $A_k$ is invertible, and the distributed observability Gramian $G_i$ of node $i$ satisfies $\Phi \bigl(\sum_j w_{ij} Y_j\bigr) \Phi^\top \preceq \gamma G_i$ | `ciIterNTV_zero_Q_obs_strict_contract` |
 
 The first two rows also need the predicted covariances $A P_i A^\top + Q$ of the first run to be positive definite. This holds, for example, when $A$ is invertible or $Q$ is positive definite. In the last row, $\Phi$ is the product of the inverse transposed state matrices, $w_{ij}$ are the products of the weights over the window, and $Y_j$ are the initial information matrices of the first run. The proof uses an exact formula for the filter, `ciIterNTV_zero_Q_eq`:
 
