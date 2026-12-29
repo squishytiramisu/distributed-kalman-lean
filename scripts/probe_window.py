@@ -623,6 +623,10 @@ def main() -> None:
     for name, val, note in edges:
         print(f"  {name:28s} | {val:36s} | {note}")
 
+    violations = sum(v for suite in (w_pd, w_r1, net4, net5, net_obs) for k, v in suite.items() if k.startswith("viol"))
+    if violations:
+        raise SystemExit(f"{violations} violations")
+
 
 if __name__ == "__main__":
     main()

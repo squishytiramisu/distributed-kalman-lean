@@ -1,86 +1,103 @@
 # distributed-kalman-lean
 
-Lean 4 proofs for Covariance-Intersection-based distributed Kalman filtering (CI-DKF), based on Hu et al. (2025), [arXiv:2504.05681](https://arxiv.org/abs/2504.05681). It proves that the gap between any two positive-definite initial information matrices strictly contracts toward `1` at an explicit rate per step, across finite `N`-node time-varying windows with packet drops, and even when `Q = 0` via the exact coupled distributed observability Gramian.
+[![CI](https://github.com/squishytiramisu/distributed-kalman-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/squishytiramisu/distributed-kalman-lean/actions/workflows/ci.yml)
 
-If you're building drones, robotics, autonomous vehicles, or IoT sensor networks that fuse noisy state estimates over lossy links (dropped packets, intermittent connectivity, unknown correlation between sensors), this repo verifies the stability and convergence-rate guarantees of Covariance Intersection fusion—it is a proof library plus Python sanity checks, not flight-controller firmware.
+Lean 4 proofs of explicit contraction rates for distributed Kalman filters that fuse their estimates by covariance intersection (CI-DKF).
 
-## Scope
+In a sensor network, each node runs a Kalman filter and averages its information matrix with those of its neighbours. Covariance intersection keeps this average consistent when the correlation between the nodes is unknown. Hu, Chen, Sun and Yu [1] proved that the error covariances of such a filter stay bounded and, for periodic systems, converge from any initial value. Their theorems do not give a rate. This repository proves how much closer two runs of the filter with different initial values get, in one step and over a window of steps, and Lean checks every proof.
 
-Hu et al. (2025) analyzes the stability of CI-DKF in distributed sensor networks, where nodes merge estimates by taking a weighted average of information matrices (`ω • Y₁ + (1 - ω) • Y₂`) without knowing cross-correlations. The paper proves boundedness from the observability Gramian and asymptotic periodic convergence via monotonicity.
+## Main results
 
-**Base formalization:**
-- Core operators (`kfPredict`, `kfInfoStep`, `ciFuse2`, `ciFuseN`, `ciStep2`, `ciStepN`, `ciStepNTV`)
-- Loewner order reversal under matrix inverse (`posDef_inv_anti`)
-- Monotonicity and positive-definiteness preservation across single steps and `T`-step windows (`ciStep2_mono`, `ciStepN_mono`, `ciIterNTV_posDef`, `ciIterNTV_mono`)
-- Cumulative `T`-step observability Gramian for `Q = 0` (`obsGramian`, `obsGramian_posSemidef`, `infoTraj0_eq`, `distObsGramian`, `ciIterNTV_zero_Q_eq`)
+Write $X \preceq Y$ when $Y - X$ is positive semidefinite. Two positive definite matrices are *$c$-close*, for $c \ge 1$, when
 
-**Extensions:**
-- **Explicit contraction rates** instead of only asymptotic convergence (`t → ∞`): if `c⁻¹ • Y₁ ≼ Y₂ ≼ c • Y₁` (`c ≥ 1`) and `A * P₁ * Aᵀ ≼ γ • Q`, one step tightens the ratio to `c' = 1 + (γ / (γ + 1)) * (c - 1) < c`.
-- **Packet-drop and mixed-noise `T`-step windows:** dropped links (`ω = 1`) and uninformative ticks never expand the ratio, and even one active bounded-noise step in a `T`-step window contracts the whole window by `1 + (∏ k < T, α k) * (c - 1) < c` (`ciIter2TV_contract_strict_exists`, `ciIterNTV_contract_strict_exists`).
-- **Strict contraction from the `Q = 0` Gramian directly:** `infoTraj0_obs_strict_contract` (single-node) and `ciIterNTV_zero_Q_obs_strict_contract` (coupled `N`-node) prove contraction from the cumulative `T`-step distributed observability Gramian even when `Q = 0`, links drop packets, and individual measurements `M k` are singular or zero.
-- **Tightened hypotheses:** removed redundant assumptions caught during formalization (`posDef_inv_anti` derives `B.PosDef`, `ciFuseN_posDef` needs no `[Nonempty N]`, and `loewnerClose_add_psd` drops PSD requirements on `X` and `Y`).
-- **Machine-checked verification:** all proofs are verified by the Lean 4 kernel with no `sorry`s and only standard axioms.
+$$c^{-1} X \preceq Y \preceq c\,X.$$
 
-## Quick Python example
+Equal matrices are 1-close, so $c$ measures how far apart two information matrices are. For $\gamma \ge 0$ let
 
-How an engineer computes one safe Covariance Intersection merge between two drones and checks the guaranteed per-step convergence bound (`A * P₁ * Aᵀ ≼ γ • Q`):
+$$c' = 1 + \frac{\gamma}{\gamma + 1}\,(c - 1).$$
+
+If $c > 1$, then $c' < c$.
+
+The filter starts from two families of $c$-close positive definite information matrices, one matrix for each node. The fusion weights of each node are nonnegative and add up to 1. $A$ is the state matrix, $Q$ the process noise covariance and $M_i = C_i^\top R_i^{-1} C_i$ the measurement information of node $i$.
+
+| Result | Condition | Theorem |
+| --- | --- | --- |
+| **One step.** After one step the two families are $c'$-close at every node | $A P_i A^\top \preceq \gamma Q$ for the covariance $P_i$ of every node in the first run | `ciStepN_strict_contract` |
+| **A window with inactive steps.** After $T$ steps they are $c_T$-close, with $c_T = 1 + \bigl(\prod_{k<T} \alpha_k\bigr)(c - 1)$. One step with $\alpha_k < 1$ is enough for $c_T < c$ | At each step, either the condition of the first row holds with some $\gamma_k$ and $\alpha_k = \gamma_k/(\gamma_k+1)$, or $\alpha_k = 1$ | `ciIterNTV_contract_mixed`, `ciIterNTV_contract_strict_exists` |
+| **No process noise.** After $T$ steps with $Q = 0$ they are $c'$-close at node $i$ | Every $A_k$ is invertible, and the distributed observability Gramian $G_i$ of node $i$ satisfies $\Phi \bigl(\sum_j w_{ij} Y_j\bigr) \Phi^\top \preceq \gamma\, G_i$ | `ciIterNTV_zero_Q_obs_strict_contract` |
+
+The first two rows also need the predicted covariances $A P_i A^\top + Q$ of the first run to be positive definite. This holds, for example, when $A$ is invertible or $Q$ is positive definite. In the last row, $\Phi$ is the product of the inverse transposed state matrices, $w_{ij}$ are the products of the weights over the window, and $Y_j$ are the initial information matrices of the first run. The proof uses an exact formula for the filter, `ciIterNTV_zero_Q_eq`:
+
+$$Y_i(T) = \Phi \Bigl(\sum_j w_{ij} Y_j\Bigr) \Phi^\top + G_i.$$
+
+The results hold for any finite number of nodes and any finite state dimension. The matrices and the weights may change at every step. A dropped packet is a step at which a node gives a neighbour the weight 0. Single measurement matrices may be singular or zero.
+
+The conditions cannot simply be left out. If $Q = 0$ and nothing that a node hears observes the state, then the two runs need not get closer at that node. The scripts show such cases.
+
+## Example
+
+One fusion step between two sensors, and the bound for it:
 
 ```python
 import numpy as np
 from scipy.linalg import eigvalsh
 
-A = np.array([[0.9, 0.2], [0.0, 0.85]])
+A = np.array([[0.9, 0.2], [0.0, 0.85]])  # state matrix
 Q = 0.2 * np.eye(2)                      # process noise
-P1 = np.array([[1.2, 0.1], [0.1, 0.8]])  # drone 1 uncertainty
-M1 = np.diag([1.0, 0.0])                 # drone 1 observes x
-M2 = np.diag([0.0, 1.0])                 # drone 2 observes y
+P = np.array([[1.2, 0.1], [0.1, 0.8]])   # covariance, the same at both sensors
+M1 = np.diag([1.0, 0.0])                 # sensor 1 observes the first coordinate
+M2 = np.diag([0.0, 1.0])                 # sensor 2 observes the second one
 
-# Predict, update in information form (Y = P^-1), and fuse with CI
-Y1 = np.linalg.inv(A @ P1 @ A.T + Q) + M1
-Y2 = np.linalg.inv(A @ P1 @ A.T + Q) + M2
-w = 0.5
-Y_fused = w * Y1 + (1 - w) * Y2
-P_fused = np.linalg.inv(Y_fused)
+# Predict, add the measurement information, and fuse.
+predicted = np.linalg.inv(A @ P @ A.T + Q)
+w = 0.5                                  # 1.0 if the packet of sensor 2 is lost
+fused = w * (predicted + M1) + (1 - w) * (predicted + M2)
 
-# Guaranteed worst-case ratio after one step if two initial beliefs differ by c
-gamma = float(np.max(eigvalsh(A @ P1 @ A.T, Q)))
+# The smallest gamma with A P A^T <= gamma Q, and the bound for initial values that are 4-close.
+gamma = eigvalsh(A @ P @ A.T, Q).max()
 c = 4.0
-c_next = 1.0 + (gamma / (gamma + 1.0)) * (c - 1.0)
-print(f"gamma = {gamma:.3f}, c: {c:.2f} -> <= {c_next:.2f}")
-# gamma = 5.614, c: 4.00 -> <= 3.55
+print(f"gamma = {gamma:.3f}, c = {c:.2f}, after one step at most {1 + gamma / (gamma + 1) * (c - 1):.2f}")
+# gamma = 5.614, c = 4.00, after one step at most 3.55
 ```
 
-If a neighbor's packet drops on a step, set `w = 1.0` (keep only your own estimate); the ratio never expands on dropped steps (`ciIterNTV_contract_mixed`).
-
-## Modules
+## Files
 
 | File | Contents |
 | --- | --- |
-| `Matek/Basic.lean` | Core operators (`LoewnerLE`, `ciFuse2`, `kfPredict`, `kfInfoStep`, `ciStep2`), `posDef_inv_anti`, `ciStep2_mono`, `ciStep2_posDef` |
-| `Matek/Scalar.lean` | 1D version (`scalarPredict_strict_contract`, `scalarInfoStep_contract`) |
-| `Matek/Contraction.lean` | Matrix contraction (`loewnerClose_kfPredict_strict`, `loewnerClose_kfInfoStep_strict`, `ciStep2_strict_contract`) |
-| `Matek/Window.lean` | Time-varying 2-node `T`-step windows with packet drops (`ciIter2TV_contract_mixed`, `ciIter2TV_contract_strict_exists`) |
-| `Matek/Network.lean` | Finite `N`-node directed networks (`ciFuseN`, `ciStepN`, `ciStepN_strict_contract`) |
-| `Matek/Observability.lean` | `Q = 0` unrolling and cumulative `T`-step Gramian contraction (`infoTraj0_eq`, `infoTraj0_obs_strict_contract`) |
-| `Matek/NetworkWindow.lean` | Finite `N`-node time-varying `T`-step windows (`ciIterNTV_contract_mixed`, `ciIterNTV_contract_strict_exists`) |
-| `Matek/CoupledObs.lean` | Coupled `N`-node `Q = 0` distributed observability Gramian unrolling and contraction (`ciIterNTV_zero_Q_eq`, `ciIterNTV_zero_Q_obs_strict_contract`) |
-| `scripts/probe_rate.py` | 1D and 2D single-step numerical checks (8,000 trials, 8 edge cases) |
-| `scripts/probe_window.py` | Window, singular `Q`, packet-drop, and `N`-node checks (9,000 trials, 6 edge cases) |
-| `scripts/probe_coupled.py` | Coupled `N`-node `Q = 0` Gramian identity and ring contraction checks (3,000 trials, 2 edge cases) |
+| [`Matek/Basic.lean`](Matek/Basic.lean) | The filter for two nodes. Inversion reverses the order (`posDef_inv_anti`), and a step preserves the order (`ciStep2_mono`) |
+| [`Matek/Scalar.lean`](Matek/Scalar.lean) | Contraction in dimension 1 |
+| [`Matek/Contraction.lean`](Matek/Contraction.lean) | Closeness of matrices, and contraction for one node and two nodes |
+| [`Matek/Window.lean`](Matek/Window.lean) | Windows of steps for two nodes |
+| [`Matek/Network.lean`](Matek/Network.lean) | One step for any finite number of nodes |
+| [`Matek/NetworkWindow.lean`](Matek/NetworkWindow.lean) | Windows of steps for any finite number of nodes |
+| [`Matek/Observability.lean`](Matek/Observability.lean) | One node without process noise, and its observability Gramian |
+| [`Matek/CoupledObs.lean`](Matek/CoupledObs.lean) | A network without process noise, and the distributed observability Gramian |
+| [`Matek/Axioms.lean`](Matek/Axioms.lean) | Makes the build fail if a theorem uses `sorry` or an axiom other than `propext`, `Classical.choice` and `Quot.sound` |
+| [`scripts/`](scripts) | Numerical checks of the bounds on 20,000 random examples and on edge cases |
 
-## Build and run
+## Check the proofs
 
-Needs Lean 4 `v4.37.1` (via `elan`) and Python 3 with `numpy` and `scipy`.
+Install [elan](https://github.com/leanprover/elan), the version manager of Lean. Then run:
 
-```bash
-lake build
+```sh
+lake exe cache get
+lake build --wfail
+```
+
+The numerical checks need Python 3 with `numpy` and `scipy`. A script fails if an example violates a bound.
+
+```sh
 python scripts/probe_rate.py
 python scripts/probe_window.py
 python scripts/probe_coupled.py
 ```
 
-All public theorems compile without `sorry` and depend only on `[propext, Classical.choice, Quot.sound]`.
+The theorems are about the covariance recursion of the filter. They say nothing about rounding errors or about a particular implementation.
 
-## License
+## Cite and reuse
 
-MIT. See [LICENSE](LICENSE) and [CITATION.cff](CITATION.cff).
+Use the "Cite this repository" button on GitHub, which reads [CITATION.cff](CITATION.cff). The code and the proofs are under the [MIT license](LICENSE).
+
+## Reference
+
+1. Z. Hu, B. Chen, C. Sun and L. Yu, *Covariance-Intersection-based Distributed Kalman Filtering: Stability Problems Revisited*, 2025. [arXiv:2504.05681](https://arxiv.org/abs/2504.05681)

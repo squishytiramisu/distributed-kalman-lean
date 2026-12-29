@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proofs:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+      # A proof left as `sorry` is only a warning in Lean, so warnings fail the build.
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+          build-args: --wfail
+
+  numerics:
+    name: Numerical checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install numpy scipy
+      - run: python scripts/probe_rate.py
+      - run: python scripts/probe_window.py
+      - run: python scripts/probe_coupled.py

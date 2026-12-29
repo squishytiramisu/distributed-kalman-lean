@@ -1,13 +1,19 @@
 cff-version: 1.2.0
-title: distributed-kalman-lean
-message: If you use this Lean 4 formalization, please cite it using the metadata below.
+title: "distributed-kalman-lean: contraction rates for distributed Kalman filtering with covariance intersection, proved in Lean 4"
+message: If you use this work, please cite it as below.
+abstract: >-
+  Lean 4 proofs of explicit contraction rates for distributed Kalman filters that fuse estimates by
+  covariance intersection. The theorems cover networks with any finite number of nodes, time-varying
+  systems, dropped packets, and systems without process noise, where the rate comes from the
+  distributed observability Gramian.
 type: software
 authors:
-  - alias: squishytiramisu
+  - family-names: squishytiramisu
+    website: https://github.com/squishytiramisu
 repository-code: https://github.com/squishytiramisu/distributed-kalman-lean
 license: MIT
-version: 0.2.0
-date-released: 2026-12-21
+version: 0.3.0
+date-released: 2026-12-29
 keywords:
   - lean4
   - mathlib
