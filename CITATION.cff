@@ -12,6 +12,7 @@ authors:
     website: https://github.com/squishytiramisu
 repository-code: https://github.com/squishytiramisu/distributed-kalman-lean
 license: MIT
+doi: 10.5281/zenodo.25760454
 version: 0.3.0
 date-released: 2026-12-29
 keywords:

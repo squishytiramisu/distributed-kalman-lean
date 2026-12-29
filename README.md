@@ -1,6 +1,7 @@
 # distributed-kalman-lean
 
 [![CI](https://github.com/squishytiramisu/distributed-kalman-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/squishytiramisu/distributed-kalman-lean/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25760454.svg)](https://doi.org/10.5281/zenodo.25760454)
 
 Lean 4 proofs of explicit contraction rates for distributed Kalman filters that fuse their estimates by covariance intersection (CI-DKF).
 
@@ -96,7 +97,7 @@ The theorems are about the covariance recursion of the filter. They say nothing 
 
 ## Cite and reuse
 
-Use the "Cite this repository" button on GitHub, which reads [CITATION.cff](CITATION.cff). The code and the proofs are under the [MIT license](LICENSE).
+Use the "Cite this repository" button on GitHub, which reads [CITATION.cff](CITATION.cff). The DOI [10.5281/zenodo.25760454](https://doi.org/10.5281/zenodo.25760454) covers all versions, and Zenodo gives each release its own DOI. The code and the proofs are under the [MIT license](LICENSE).
 
 ## Reference
 
